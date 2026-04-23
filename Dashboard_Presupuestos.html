@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Impulso · Análisis de Presupuestos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --red: #C8102E;
+  --red-dark: #8B0000;
+  --black: #0A0A0A;
+  --gray-900: #1A1A1A;
+  --gray-700: #404040;
+  --gray-500: #808080;
+  --gray-300: #D4D4D4;
+  --gray-100: #F5F5F5;
+  --white: #FFFFFF;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, 'Segoe UI', 'Inter', sans-serif;
+  background: var(--gray-100);
+  color: var(--gray-900);
+  line-height: 1.4;
+  padding: 24px;
+}
+.header {
+  background: var(--black);
+  color: var(--white);
+  padding: 32px;
+  margin: -24px -24px 24px -24px;
+  border-bottom: 4px solid var(--red);
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.header h1 span { color: var(--red); }
+.header p {
+  color: var(--gray-300);
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.kpi {
+  background: var(--white);
+  padding: 20px;
+  border-left: 4px solid var(--red);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.kpi-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.kpi-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--black);
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub {
+  font-size: 11px;
+  color: var(--gray-500);
+  margin-top: 4px;
+}
+
+.section {
+  background: var(--white);
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--black);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--red);
+  letter-spacing: 0.02em;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.chart-wrap { position: relative; height: 380px; }
+.chart-wrap-tall { position: relative; height: 480px; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  background: var(--black);
+  color: var(--white);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--gray-100);
+  font-variant-numeric: tabular-nums;
+}
+tr:hover td { background: var(--gray-100); }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.rank {
+  display: inline-block;
+  width: 24px; height: 24px;
+  background: var(--red);
+  color: var(--white);
+  border-radius: 50%;
+  text-align: center;
+  line-height: 24px;
+  font-weight: 700;
+  font-size: 11px;
+}
+.rank-other { background: var(--gray-300); color: var(--black); }
+
+select, input {
+  padding: 8px 12px;
+  border: 1px solid var(--gray-300);
+  background: var(--white);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.controls label { font-size: 12px; color: var(--gray-700); font-weight: 600; }
+
+/* Heatmap */
+.heatmap {
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+}
+.heatmap-cell {
+  padding: 8px 4px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--black);
+  border-radius: 2px;
+  cursor: default;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.heatmap-cell:hover { outline: 2px solid var(--black); }
+.heatmap-row-label {
+  padding: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-700);
+  text-align: right;
+  background: var(--gray-100);
+}
+.heatmap-col-label {
+  padding: 8px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--black);
+  text-align: center;
+}
+
+.tab-bar {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--gray-300);
+  overflow-x: auto;
+}
+.tab {
+  padding: 12px 20px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gray-500);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  white-space: nowrap;
+}
+.tab.active {
+  color: var(--red);
+  border-bottom-color: var(--red);
+}
+.tab-content { display: none; padding-top: 20px; }
+.tab-content.active { display: block; }
+
+.insight-box {
+  background: var(--gray-100);
+  border-left: 3px solid var(--red);
+  padding: 12px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--gray-700);
+  line-height: 1.5;
+}
+.insight-box b { color: var(--black); }
+
+footer {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--gray-500);
+}
+
+/* === SECCIÓN PROV X CAT FORMATO LISTA === */
+.cat-list-controls {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 16px;
+  background: var(--gray-100);
+  border-left: 4px solid var(--red);
+}
+.cat-block {
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  margin-bottom: 16px;
+  break-inside: avoid;
+}
+.cat-header {
+  background: var(--black);
+  color: var(--white);
+  padding: 14px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-left: 6px solid var(--red);
+}
+.cat-header h3 {
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.cat-header .meta {
+  font-size: 11px;
+  color: var(--gray-300);
+  font-weight: 600;
+}
+.prov-list {
+  list-style: none;
+  padding: 0;
+}
+.prov-item {
+  display: grid;
+  grid-template-columns: 50px 1fr auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--gray-100);
+  font-size: 13px;
+}
+.prov-item:last-child { border-bottom: none; }
+.prov-item:hover { background: var(--gray-100); }
+.prov-rank {
+  font-weight: 800;
+  color: var(--gray-500);
+  font-size: 14px;
+  text-align: center;
+}
+.prov-rank-top {
+  color: var(--white);
+  background: var(--red);
+  border-radius: 4px;
+  padding: 4px 0;
+  font-size: 12px;
+}
+.prov-name { font-weight: 600; color: var(--gray-900); }
+.prov-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--red);
+  font-size: 14px;
+  min-width: 40px;
+  text-align: right;
+}
+.prov-count-label {
+  font-size: 10px;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.prov-pptos {
+  font-size: 11px;
+  color: var(--gray-500);
+  min-width: 80px;
+  text-align: right;
+}
+.prov-bar {
+  display: inline-block;
+  height: 4px;
+  background: var(--red);
+  border-radius: 2px;
+  margin-top: 4px;
+  vertical-align: middle;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Análisis de <span>Presupuestos</span></h1>
+  <p id="header-sub"></p>
+</div>
+
+<div class="kpi-grid" id="kpis"></div>
+
+<div class="section" style="padding: 0;">
+  <div class="tab-bar">
+    <button class="tab active" data-tab="prov-cat">⭐ Proveedores por Categoría</button>
+    <button class="tab" data-tab="prov">Top Proveedores</button>
+    <button class="tab" data-tab="cat">Categorías</button>
+    <button class="tab" data-tab="cli">Clientes</button>
+    <button class="tab" data-tab="time">Estacionalidad</button>
+  </div>
+
+  <!-- *** SECCIÓN NUEVA: PROVEEDORES POR CATEGORÍA EN FORMATO LISTA *** -->
+  <div class="tab-content active" id="tab-prov-cat" style="padding: 24px;">
+    <h2 style="margin-bottom: 8px; font-size: 20px; color: var(--black);">Proveedores por categoría</h2>
+    <p style="font-size: 13px; color: var(--gray-700); margin-bottom: 16px;">
+      Para cada categoría, lista completa de proveedores ordenados por <b>cantidad de líneas en las que aparecen</b> en tus presupuestos.
+      Tu objetivo: identificar tu "go-to" por categoría y ver alternativas disponibles.
+    </p>
+
+    <div class="cat-list-controls">
+      <label for="catFilter">Filtrar categoría:</label>
+      <select id="catFilter">
+        <option value="">Todas las categorías</option>
+      </select>
+      <label for="minProv" style="margin-left: 16px;">Apariciones mínimas:</label>
+      <select id="minProv">
+        <option value="1">1+</option>
+        <option value="2">2+</option>
+        <option value="3">3+</option>
+        <option value="5">5+</option>
+      </select>
+      <span style="margin-left: auto; font-size: 11px; color: var(--gray-500);" id="catStats"></span>
+    </div>
+
+    <div id="catList"></div>
+  </div>
+
+  <!-- TOP PROVEEDORES -->
+  <div class="tab-content" id="tab-prov" style="padding: 24px;">
+    <div class="grid-2">
+      <div>
+        <h3 class="section-title">Top 15 por frecuencia</h3>
+        <div class="chart-wrap-tall"><canvas id="provChart"></canvas></div>
+      </div>
+      <div>
+        <h3 class="section-title">Detalle</h3>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Proveedor</th><th class="text-right">Pptos</th><th class="text-right">Apariciones</th><th class="text-right">Cats</th></tr>
+          </thead>
+          <tbody id="provTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="insight-box" id="provInsight"></div>
+  </div>
+
+  <!-- CATEGORÍAS -->
+  <div class="tab-content" id="tab-cat" style="padding: 24px;">
+    <div class="grid-2">
+      <div>
+        <h3 class="section-title">Distribución por categoría</h3>
+        <div class="chart-wrap-tall"><canvas id="catChart"></canvas></div>
+      </div>
+      <div>
+        <h3 class="section-title">Detalle</h3>
+        <table>
+          <thead>
+            <tr><th>Categoría</th><th class="text-right">Pptos</th><th class="text-right">Apariciones</th><th class="text-right">Provs</th></tr>
+          </thead>
+          <tbody id="catTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="insight-box" id="catInsight"></div>
+  </div>
+
+  <!-- CLIENTES -->
+  <div class="tab-content" id="tab-cli" style="padding: 24px;">
+    <div class="grid-2">
+      <div>
+        <h3 class="section-title">Top 15 por frecuencia</h3>
+        <div class="chart-wrap-tall"><canvas id="cliChart"></canvas></div>
+      </div>
+      <div>
+        <h3 class="section-title">Detalle</h3>
+        <table>
+          <thead>
+            <tr><th>Cliente</th><th class="text-right">Pptos</th><th class="text-right">Apariciones</th></tr>
+          </thead>
+          <tbody id="cliTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="insight-box" id="cliInsight"></div>
+  </div>
+
+  <!-- ESTACIONALIDAD -->
+  <div class="tab-content" id="tab-time" style="padding: 24px;">
+    <h3 class="section-title">Evolución mensual</h3>
+    <div class="chart-wrap"><canvas id="timeChart"></canvas></div>
+    <h3 class="section-title" style="margin-top: 32px;">Heatmap categoría × mes</h3>
+    <div id="heatmap"></div>
+    <div class="insight-box" id="timeInsight"></div>
+  </div>
+</div>
+
+<footer>
+  Generado automáticamente desde 421 archivos Excel · Impulso Fundador
+</footer>
+
+<script>
+const DATA = {"kpis": {"presupuestos": 413, "clientes": 106, "proveedores": 450, "lineas": 4487, "categorias": 28, "archivos": 421}, "top_proveedores": [{"name": "Zecat", "ppto": 182, "apariciones": 734, "categorias": 23}, {"name": "CDO", "ppto": 147, "apariciones": 553, "categorias": 17}, {"name": "Promo Productos", "ppto": 78, "apariciones": 219, "categorias": 15}, {"name": "Si Imprimo", "ppto": 73, "apariciones": 125, "categorias": 7}, {"name": "HT5", "ppto": 59, "apariciones": 111, "categorias": 2}, {"name": "Martu", "ppto": 36, "apariciones": 86, "categorias": 13}, {"name": "Danvic", "ppto": 23, "apariciones": 80, "categorias": 5}, {"name": "Tobio", "ppto": 33, "apariciones": 68, "categorias": 5}, {"name": "Gonzalo Deaka", "ppto": 32, "apariciones": 58, "categorias": 9}, {"name": "Llaveros Colgantes", "ppto": 27, "apariciones": 53, "categorias": 4}, {"name": "Wescamp", "ppto": 10, "apariciones": 44, "categorias": 3}, {"name": "Mijo", "ppto": 18, "apariciones": 37, "categorias": 7}, {"name": "Lion", "ppto": 27, "apariciones": 37, "categorias": 1}, {"name": "Nuevas Formas", "ppto": 19, "apariciones": 33, "categorias": 8}, {"name": "La Caja Gourmet", "ppto": 4, "apariciones": 31, "categorias": 2}], "top_clientes": [{"name": "Disney", "ppto": 70, "apariciones": 1040}, {"name": "PwC", "ppto": 67, "apariciones": 816}, {"name": "Newsan", "ppto": 53, "apariciones": 405}, {"name": "New PGA", "ppto": 13, "apariciones": 182}, {"name": "Roche", "ppto": 12, "apariciones": 77}, {"name": "Mondelez", "ppto": 11, "apariciones": 70}, {"name": "La Virginia", "ppto": 7, "apariciones": 59}, {"name": "UNRaf", "ppto": 2, "apariciones": 47}, {"name": "Exponenciar", "ppto": 1, "apariciones": 41}, {"name": "Radio Disney", "ppto": 1, "apariciones": 40}, {"name": "Teatro Colón", "ppto": 1, "apariciones": 40}, {"name": "Teco", "ppto": 2, "apariciones": 40}, {"name": "Temaikén", "ppto": 3, "apariciones": 39}, {"name": "Suris Code", "ppto": 2, "apariciones": 36}, {"name": "Feelo Magnética", "ppto": 4, "apariciones": 36}], "categorias": [{"name": "Bolsas y Mochilas", "ppto": 151, "apariciones": 419, "proveedores": 49}, {"name": "Bebidas - Termos y Botellas", "ppto": 115, "apariciones": 416, "proveedores": 33}, {"name": "Mate y Yerba", "ppto": 119, "apariciones": 380, "proveedores": 57}, {"name": "Llaveros y Pines", "ppto": 119, "apariciones": 308, "proveedores": 58}, {"name": "Cuadernos y Libretas", "ppto": 115, "apariciones": 268, "proveedores": 21}, {"name": "Vasos y Tazas", "ppto": 78, "apariciones": 207, "proveedores": 39}, {"name": "Apparel - Gorras y Sombreros", "ppto": 70, "apariciones": 174, "proveedores": 27}, {"name": "Útiles - Lapiceras y Bolígrafos", "ppto": 71, "apariciones": 162, "proveedores": 17}, {"name": "Apparel - Remeras", "ppto": 63, "apariciones": 159, "proveedores": 20}, {"name": "Apparel - Buzos y Camperas", "ppto": 44, "apariciones": 158, "proveedores": 40}, {"name": "Útiles - Estuches y Sets", "ppto": 60, "apariciones": 124, "proveedores": 25}, {"name": "Empaque y Packaging", "ppto": 46, "apariciones": 89, "proveedores": 22}, {"name": "Stand y Eventos", "ppto": 35, "apariciones": 85, "proveedores": 15}, {"name": "Tecnología - Audio", "ppto": 29, "apariciones": 83, "proveedores": 12}, {"name": "Bazar y Hogar", "ppto": 36, "apariciones": 68, "proveedores": 15}, {"name": "Impresión y Diseño", "ppto": 37, "apariciones": 61, "proveedores": 20}, {"name": "Tecnología - Otros", "ppto": 37, "apariciones": 58, "proveedores": 20}, {"name": "Salud y Cuidado Personal", "ppto": 26, "apariciones": 55, "proveedores": 14}, {"name": "Deporte y Outdoor", "ppto": 23, "apariciones": 44, "proveedores": 10}, {"name": "Juguetes y Lúdicos", "ppto": 27, "apariciones": 43, "proveedores": 11}, {"name": "Tecnología - Carga y Cables", "ppto": 23, "apariciones": 42, "proveedores": 11}, {"name": "Logística y Servicios", "ppto": 28, "apariciones": 37, "proveedores": 10}, {"name": "Apparel - Accesorios", "ppto": 21, "apariciones": 31, "proveedores": 14}, {"name": "Banderas y Señalización", "ppto": 20, "apariciones": 30, "proveedores": 12}, {"name": "Paraguas", "ppto": 10, "apariciones": 29, "proveedores": 3}, {"name": "Marroquinería", "ppto": 8, "apariciones": 11, "proveedores": 8}, {"name": "Premios y Trofeos", "ppto": 1, "apariciones": 3, "proveedores": 1}, {"name": "Catering y Comida", "ppto": 2, "apariciones": 2, "proveedores": 1}], "prov_cat_full": {"Bolsas y Mochilas": [{"name": "HT5", "apariciones": 106, "pptos": 56}, {"name": "Zecat", "apariciones": 72, "pptos": 46}, {"name": "Promo Productos", "apariciones": 38, "pptos": 25}, {"name": "Martu", "apariciones": 32, "pptos": 15}, {"name": "New Bag", "apariciones": 16, "pptos": 6}, {"name": "Bacumsa", "apariciones": 13, "pptos": 6}, {"name": "Gonzalo Deaka", "apariciones": 9, "pptos": 6}, {"name": "Embolsar", "apariciones": 7, "pptos": 5}, {"name": "CDO", "apariciones": 7, "pptos": 6}, {"name": "Diego", "apariciones": 7, "pptos": 4}, {"name": "Tarimerch", "apariciones": 6, "pptos": 5}, {"name": "Taller", "apariciones": 4, "pptos": 2}, {"name": "Abaco", "apariciones": 3, "pptos": 3}, {"name": "Cintia", "apariciones": 3, "pptos": 2}, {"name": "Sergio", "apariciones": 3, "pptos": 2}, {"name": "Black Cow + Solsport", "apariciones": 2, "pptos": 1}, {"name": "Diego /Ht5", "apariciones": 2, "pptos": 1}, {"name": "T-One", "apariciones": 2, "pptos": 1}, {"name": "Nico Bolsas", "apariciones": 2, "pptos": 1}, {"name": "Pietronilo", "apariciones": 2, "pptos": 1}, {"name": "Negro", "apariciones": 2, "pptos": 1}, {"name": "Jony", "apariciones": 2, "pptos": 2}, {"name": "Nico Bolsa", "apariciones": 2, "pptos": 1}, {"name": "Cubritas", "apariciones": 2, "pptos": 2}, {"name": "Expanda", "apariciones": 2, "pptos": 1}, {"name": "Adidas", "apariciones": 2, "pptos": 1}, {"name": "Go Caps + Knd", "apariciones": 2, "pptos": 1}, {"name": "Naguara", "apariciones": 2, "pptos": 2}, {"name": "El Emporio De La Ecobolsa", "apariciones": 1, "pptos": 1}, {"name": "Cdetek", "apariciones": 1, "pptos": 1}, {"name": "Abretumente", "apariciones": 1, "pptos": 1}, {"name": "Desarrollo", "apariciones": 1, "pptos": 1}, {"name": "Cdtek", "apariciones": 1, "pptos": 1}, {"name": "Evangelina Embolsar", "apariciones": 1, "pptos": 1}, {"name": "Nakazato", "apariciones": 1, "pptos": 1}, {"name": "Nico", "apariciones": 1, "pptos": 1}, {"name": "Mijo", "apariciones": 1, "pptos": 1}, {"name": "Lula + Corte + Lucas Cardozo", "apariciones": 1, "pptos": 1}, {"name": "Industrias Maya", "apariciones": 1, "pptos": 1}, {"name": "Mili", "apariciones": 1, "pptos": 1}, {"name": "Pietronillo", "apariciones": 1, "pptos": 1}, {"name": "Silicosas", "apariciones": 1, "pptos": 1}, {"name": "Paglyu", "apariciones": 1, "pptos": 1}, {"name": "Paperland", "apariciones": 1, "pptos": 1}, {"name": "Tama", "apariciones": 1, "pptos": 1}, {"name": "Tgo", "apariciones": 1, "pptos": 1}, {"name": "Tienda Jeb", "apariciones": 1, "pptos": 1}, {"name": "Wald", "apariciones": 1, "pptos": 1}, {"name": "Zecat+ Octavio", "apariciones": 1, "pptos": 1}], "Bebidas - Termos y Botellas": [{"name": "Zecat", "apariciones": 115, "pptos": 60}, {"name": "CDO", "apariciones": 78, "pptos": 35}, {"name": "Promo Productos", "apariciones": 59, "pptos": 28}, {"name": "Wescamp", "apariciones": 20, "pptos": 9}, {"name": "Nuevas Formas", "apariciones": 8, "pptos": 3}, {"name": "Sergio", "apariciones": 8, "pptos": 2}, {"name": "Westcamp", "apariciones": 8, "pptos": 7}, {"name": "Waterdog", "apariciones": 4, "pptos": 4}, {"name": "Mijo", "apariciones": 4, "pptos": 3}, {"name": "Negro", "apariciones": 4, "pptos": 2}, {"name": "Refill", "apariciones": 4, "pptos": 1}, {"name": "Tienda Fusión", "apariciones": 3, "pptos": 2}, {"name": "Leo Cufaro + Tampo", "apariciones": 3, "pptos": 1}, {"name": "Reffill", "apariciones": 3, "pptos": 2}, {"name": "Westcampg", "apariciones": 2, "pptos": 1}, {"name": "Levys", "apariciones": 2, "pptos": 2}, {"name": "Holograpick", "apariciones": 2, "pptos": 2}, {"name": "Martu", "apariciones": 2, "pptos": 2}, {"name": "Adrián", "apariciones": 1, "pptos": 1}, {"name": "Marroq", "apariciones": 1, "pptos": 1}, {"name": "Atlantic Trade", "apariciones": 1, "pptos": 1}, {"name": "Cuis Tienda Mayorista", "apariciones": 1, "pptos": 1}, {"name": "Grifamont", "apariciones": 1, "pptos": 1}, {"name": "HT5", "apariciones": 1, "pptos": 1}, {"name": "Joaco", "apariciones": 1, "pptos": 1}, {"name": "Cdo + Knd", "apariciones": 1, "pptos": 1}, {"name": "Llaveros Colgantes", "apariciones": 1, "pptos": 1}, {"name": "La Ardilla + Tampoideas", "apariciones": 1, "pptos": 1}, {"name": "Ozz+ Tampo", "apariciones": 1, "pptos": 1}, {"name": "Seller All", "apariciones": 1, "pptos": 1}, {"name": "Newbip+Octavio", "apariciones": 1, "pptos": 1}, {"name": "Ozz", "apariciones": 1, "pptos": 1}, {"name": "Wald", "apariciones": 1, "pptos": 1}], "Mate y Yerba": [{"name": "CDO", "apariciones": 99, "pptos": 52}, {"name": "Zecat", "apariciones": 75, "pptos": 36}, {"name": "Mijo", "apariciones": 20, "pptos": 12}, {"name": "Promo Productos", "apariciones": 19, "pptos": 10}, {"name": "Si Imprimo", "apariciones": 6, "pptos": 4}, {"name": "Martu", "apariciones": 5, "pptos": 4}, {"name": "Atomic Laser", "apariciones": 4, "pptos": 3}, {"name": "Ozz", "apariciones": 4, "pptos": 2}, {"name": "Wescamp", "apariciones": 4, "pptos": 2}, {"name": "Nuevo Gema +Texgraf", "apariciones": 3, "pptos": 2}, {"name": "Bello Export", "apariciones": 3, "pptos": 1}, {"name": "Cubritas", "apariciones": 3, "pptos": 2}, {"name": "Alma De Campo", "apariciones": 3, "pptos": 3}, {"name": "Kano", "apariciones": 2, "pptos": 1}, {"name": "T-One", "apariciones": 2, "pptos": 2}, {"name": "Pietronilo", "apariciones": 2, "pptos": 1}, {"name": "Regionales", "apariciones": 2, "pptos": 2}, {"name": "Expo Banderas", "apariciones": 2, "pptos": 1}, {"name": "Gocaps", "apariciones": 2, "pptos": 1}, {"name": "Waterdog", "apariciones": 2, "pptos": 2}, {"name": "Wald", "apariciones": 2, "pptos": 1}, {"name": "Centurya", "apariciones": 2, "pptos": 2}, {"name": "Chaco Producciones", "apariciones": 2, "pptos": 1}, {"name": "Auraudo Platero", "apariciones": 2, "pptos": 1}, {"name": "Adrián", "apariciones": 2, "pptos": 2}, {"name": "Gonzalo Deaka", "apariciones": 1, "pptos": 1}, {"name": "Go Caps + Knd", "apariciones": 1, "pptos": 1}, {"name": "Emi Ladisca", "apariciones": 1, "pptos": 1}, {"name": "Expanda", "apariciones": 1, "pptos": 1}, {"name": "Dioggi Sa", "apariciones": 1, "pptos": 1}, {"name": "Danvic", "apariciones": 1, "pptos": 1}, {"name": "Cintia", "apariciones": 1, "pptos": 1}, {"name": "Columbia+Texgraf", "apariciones": 1, "pptos": 1}, {"name": "Chechu", "apariciones": 1, "pptos": 1}, {"name": "Chaco", "apariciones": 1, "pptos": 1}, {"name": "B Gio", "apariciones": 1, "pptos": 1}, {"name": "Baggys", "apariciones": 1, "pptos": 1}, {"name": "$ 28250.00", "apariciones": 1, "pptos": 1}, {"name": "$ 52325.00", "apariciones": 1, "pptos": 1}, {"name": "La Tienda Amor Ml", "apariciones": 1, "pptos": 1}, {"name": "Leonardo Store", "apariciones": 1, "pptos": 1}, {"name": "Nuevo Gema+ Jony", "apariciones": 1, "pptos": 1}, {"name": "Nuevo Gema", "apariciones": 1, "pptos": 1}, {"name": "Nuevas Formas", "apariciones": 1, "pptos": 1}, {"name": "Negro", "apariciones": 1, "pptos": 1}, {"name": "Meli", "apariciones": 1, "pptos": 1}, {"name": "Mishka", "apariciones": 1, "pptos": 1}, {"name": "Logo Flex", "apariciones": 1, "pptos": 1}, {"name": "Matucha", "apariciones": 1, "pptos": 1}, {"name": "Joaco", "apariciones": 1, "pptos": 1}, {"name": "La Caja", "apariciones": 1, "pptos": 1}, {"name": "Ofelia", "apariciones": 1, "pptos": 1}, {"name": "Packland", "apariciones": 1, "pptos": 1}, {"name": "Piet", "apariciones": 1, "pptos": 1}, {"name": "Nui", "apariciones": 1, "pptos": 1}, {"name": "Swatch", "apariciones": 1, "pptos": 1}, {"name": "Zecat `Octavio", "apariciones": 1, "pptos": 1}], "Llaveros y Pines": [{"name": "Si Imprimo", "apariciones": 31, "pptos": 22}, {"name": "Lion", "apariciones": 31, "pptos": 23}, {"name": "Llavecorp", "apariciones": 25, "pptos": 9}, {"name": "Tobio", "apariciones": 24, "pptos": 11}, {"name": "Llaveros Colgantes", "apariciones": 19, "pptos": 16}, {"name": "Holograpick", "apariciones": 16, "pptos": 10}, {"name": "Zecat", "apariciones": 14, "pptos": 7}, {"name": "CDO", "apariciones": 12, "pptos": 7}, {"name": "Nakazato", "apariciones": 11, "pptos": 9}, {"name": "Grifamont", "apariciones": 7, "pptos": 5}, {"name": "Holographyc", "apariciones": 7, "pptos": 5}, {"name": "Corazon De Cuero", "apariciones": 6, "pptos": 1}, {"name": "Galmet", "apariciones": 6, "pptos": 4}, {"name": "Damian Zurla", "apariciones": 4, "pptos": 2}, {"name": "Fausto", "apariciones": 4, "pptos": 3}, {"name": "3D Motion Nico", "apariciones": 3, "pptos": 1}, {"name": "Meli", "apariciones": 3, "pptos": 2}, {"name": "Nakasato", "apariciones": 3, "pptos": 2}, {"name": "19800.0", "apariciones": 3, "pptos": 1}, {"name": "Promo Productos", "apariciones": 2, "pptos": 2}, {"name": "Packland", "apariciones": 2, "pptos": 2}, {"name": "Pietronilo", "apariciones": 2, "pptos": 2}, {"name": "Holographic", "apariciones": 2, "pptos": 1}, {"name": "Vaca Valiente", "apariciones": 2, "pptos": 1}, {"name": "Holografic", "apariciones": 2, "pptos": 1}, {"name": "Chaco Producciones", "apariciones": 1, "pptos": 1}, {"name": "Holografpic", "apariciones": 1, "pptos": 1}, {"name": "Holografik", "apariciones": 1, "pptos": 1}, {"name": "Gonzalo Deaka", "apariciones": 1, "pptos": 1}, {"name": "Holo", "apariciones": 1, "pptos": 1}, {"name": "Damian Zurla, Llaveros Plastisol", "apariciones": 1, "pptos": 1}, {"name": "Dioggi", "apariciones": 1, "pptos": 1}, {"name": "Dioggi Sa", "apariciones": 1, "pptos": 1}, {"name": "Emiliano", "apariciones": 1, "pptos": 1}, {"name": "Damian", "apariciones": 1, "pptos": 1}, {"name": "201.0", "apariciones": 1, "pptos": 1}, {"name": "50% Anticipo Y 50% Contra Entrega", "apariciones": 1, "pptos": 1}, {"name": "300.0", "apariciones": 1, "pptos": 1}, {"name": "Andres", "apariciones": 1, "pptos": 1}, {"name": "Atomic Laser", "apariciones": 1, "pptos": 1}, {"name": "Cd Market", "apariciones": 1, "pptos": 1}, {"name": "La Tienda Cintas", "apariciones": 1, "pptos": 1}, {"name": "Mijo", "apariciones": 1, "pptos": 1}, {"name": "Meli + Tampo", "apariciones": 1, "pptos": 1}, {"name": "Maxim Store", "apariciones": 1, "pptos": 1}, {"name": "Mariano Neira Graphic Sa", "apariciones": 1, "pptos": 1}, {"name": "Lions", "apariciones": 1, "pptos": 1}, {"name": "La Tienda de Cintas", "apariciones": 1, "pptos": 1}, {"name": "Lino + Si Imprimo", "apariciones": 1, "pptos": 1}, {"name": "Lion + Si Imprimo", "apariciones": 1, "pptos": 1}, {"name": "Holograpi", "apariciones": 1, "pptos": 1}, {"name": "Nico 3D Motion", "apariciones": 1, "pptos": 1}, {"name": "Mili", "apariciones": 1, "pptos": 1}, {"name": "Nakatazo", "apariciones": 1, "pptos": 1}, {"name": "Nakazto Pines", "apariciones": 1, "pptos": 1}, {"name": "Recontraretro", "apariciones": 1, "pptos": 1}, {"name": "Ver", "apariciones": 1, "pptos": 1}, {"name": "Vexistore", "apariciones": 1, "pptos": 1}], "Cuadernos y Libretas": [{"name": "Zecat", "apariciones": 61, "pptos": 38}, {"name": "Si Imprimo", "apariciones": 60, "pptos": 44}, {"name": "CDO", "apariciones": 47, "pptos": 32}, {"name": "Tobio", "apariciones": 29, "pptos": 19}, {"name": "Promo Productos", "apariciones": 10, "pptos": 4}, {"name": "Martu", "apariciones": 6, "pptos": 5}, {"name": "Nuevas Formas", "apariciones": 5, "pptos": 4}, {"name": "One Express", "apariciones": 4, "pptos": 2}, {"name": "Muta", "apariciones": 4, "pptos": 3}, {"name": "Distribuidora Mar y Mar", "apariciones": 1, "pptos": 1}, {"name": "Bicho Canasto", "apariciones": 1, "pptos": 1}, {"name": "Atlantic Trade", "apariciones": 1, "pptos": 1}, {"name": "Abaco", "apariciones": 1, "pptos": 1}, {"name": "Ox Artistica.", "apariciones": 1, "pptos": 1}, {"name": "Ox Artistica", "apariciones": 1, "pptos": 1}, {"name": "Link Cdo Lapices", "apariciones": 1, "pptos": 1}, {"name": "Leile Brugge", "apariciones": 1, "pptos": 1}, {"name": "Sergio", "apariciones": 1, "pptos": 1}, {"name": "Prod Propia", "apariciones": 1, "pptos": 1}, {"name": "Pietronilo", "apariciones": 1, "pptos": 1}, {"name": "Tout", "apariciones": 1, "pptos": 1}], "Vasos y Tazas": [{"name": "Zecat", "apariciones": 72, "pptos": 34}, {"name": "CDO", "apariciones": 23, "pptos": 17}, {"name": "Cristalería San Carlos", "apariciones": 18, "pptos": 1}, {"name": "Wescamp", "apariciones": 18, "pptos": 6}, {"name": "Waterdog", "apariciones": 4, "pptos": 2}, {"name": "Elementi", "apariciones": 3, "pptos": 2}, {"name": "Todo Envase", "apariciones": 3, "pptos": 1}, {"name": "Nbs Bazar", "apariciones": 2, "pptos": 2}, {"name": "Zecaat", "apariciones": 2, "pptos": 1}, {"name": "The Candle Dhop", "apariciones": 2, "pptos": 1}, {"name": "Buenos Aires Bazar", "apariciones": 2, "pptos": 1}, {"name": "Alma De Campo", "apariciones": 2, "pptos": 1}, {"name": "Binah Mayorista", "apariciones": 2, "pptos": 1}, {"name": "El Taller De Pickles", "apariciones": 2, "pptos": 2}, {"name": "La Tienda De Pickles", "apariciones": 2, "pptos": 2}, {"name": "Cosoffato", "apariciones": 1, "pptos": 1}, {"name": "Atomica Laser", "apariciones": 1, "pptos": 1}, {"name": "Acrílicos Mesh", "apariciones": 1, "pptos": 1}, {"name": "Leo Cufaro", "apariciones": 1, "pptos": 1}, {"name": "Lel Taller De Pickles", "apariciones": 1, "pptos": 1}, {"name": "Exxe", "apariciones": 1, "pptos": 1}, {"name": "La Tienda De Pikles", "apariciones": 1, "pptos": 1}, {"name": "Exxe Grafica", "apariciones": 1, "pptos": 1}, {"name": "Nuevas Formas", "apariciones": 1, "pptos": 1}, {"name": "Mugme", "apariciones": 1, "pptos": 1}, {"name": "Mishka", "apariciones": 1, "pptos": 1}, {"name": "Mijo", "apariciones": 1, "pptos": 1}, {"name": "Leo Cufaro + Tampo", "apariciones": 1, "pptos": 1}, {"name": "Levys", "apariciones": 1, "pptos": 1}, {"name": "Packland", "apariciones": 1, "pptos": 1}, {"name": "Promo Productos", "apariciones": 1, "pptos": 1}, {"name": "Sublinor", "apariciones": 1, "pptos": 1}, {"name": "Sina + Tampoideas", "apariciones": 1, "pptos": 1}, {"name": "Refill", "apariciones": 1, "pptos": 1}, {"name": "Reffill", "apariciones": 1, "pptos": 1}, {"name": "Pueyrredon Envases + Contacto Joni", "apariciones": 1, "pptos": 1}, {"name": "Pueyrredon Envases", "apariciones": 1, "pptos": 1}, {"name": "X Trade", "apariciones": 1, "pptos": 1}, {"name": "Woo Deco", "apariciones": 1, "pptos": 1}], "Apparel - Gorras y Sombreros": [{"name": "Zecat", "apariciones": 70, "pptos": 37}, {"name": "CDO", "apariciones": 26, "pptos": 19}, {"name": "Rumbotex", "apariciones": 17, "pptos": 13}, {"name": "Negro", "apariciones": 4, "pptos": 1}, {"name": "Mega Import", "apariciones": 3, "pptos": 3}, {"name": "Zeecat", "apariciones": 3, "pptos": 1}, {"name": "Piet", "apariciones": 3, "pptos": 1}, {"name": "Led Congreso", "apariciones": 2, "pptos": 1}, {"name": "Salvador Steel", "apariciones": 2, "pptos": 1}, {"name": "Joalery", "apariciones": 2, "pptos": 2}, {"name": "Atma", "apariciones": 2, "pptos": 1}, {"name": "Zecat + Octavio Dtf", "apariciones": 2, "pptos": 1}, {"name": "Joalerie", "apariciones": 1, "pptos": 1}, {"name": "Gocaps + Texgraf", "apariciones": 1, "pptos": 1}, {"name": "Gama", "apariciones": 1, "pptos": 1}, {"name": "Cubremic", "apariciones": 1, "pptos": 1}, {"name": "Elastica", "apariciones": 1, "pptos": 1}, {"name": "Adidas", "apariciones": 1, "pptos": 1}, {"name": "Bendita Estampa", "apariciones": 1, "pptos": 1}, {"name": "Joallery", "apariciones": 1, "pptos": 1}, {"name": "Mega Import + Tampoidas", "apariciones": 1, "pptos": 1}, {"name": "Luciana", "apariciones": 1, "pptos": 1}, {"name": "Mal Hats", "apariciones": 1, "pptos": 1}, {"name": "Nuevas Forma +Tampo", "apariciones": 1, "pptos": 1}, {"name": "Rumboteck", "apariciones": 1, "pptos": 1}, {"name": "Promo Productos", "apariciones": 1, "pptos": 1}, {"name": "Zecat `Octavio", "apariciones": 1, "pptos": 1}], "Útiles - Lapiceras y Bolígrafos": [{"name": "CDO", "apariciones": 74, "pptos": 40}, {"name": "Promo Productos", "apariciones": 23, "pptos": 15}, {"name": "Zecat", "apariciones": 22, "pptos": 16}, {"name": "Nuevas Formas", "apariciones": 3, "pptos": 2}, {"name": "Alto Vuelo", "apariciones": 3, "pptos": 2}, {"name": "Bicho Canasto", "apariciones": 2, "pptos": 1}, {"name": "Silicosas", "apariciones": 2, "pptos": 1}, {"name": "Mega Import", "apariciones": 2, "pptos": 1}, {"name": "100.0", "apariciones": 1, "pptos": 1}, {"name": "Holograpick", "apariciones": 1, "pptos": 1}, {"name": "Holo Grapik", "apariciones": 1, "pptos": 1}, {"name": "Distribuidora Galan", "apariciones": 1, "pptos": 1}, {"name": "Cdo + Chaco Producciones", "apariciones": 1, "pptos": 1}, {"name": "Romanie", "apariciones": 1, "pptos": 1}, {"name": "Mega Impot", "apariciones": 1, "pptos": 1}, {"name": "Romanie Plantable", "apariciones": 1, "pptos": 1}, {"name": "Zecar", "apariciones": 1, "pptos": 1}], "Apparel - Remeras": [{"name": "Danvic", "apariciones": 36, "pptos": 18}, {"name": "Zecat", "apariciones": 31, "pptos": 24}, {"name": "Chechu", "apariciones": 22, "pptos": 4}, {"name": "Gonzalo Deaka", "apariciones": 8, "pptos": 6}, {"name": "Fyrsa", "apariciones": 5, "pptos": 4}, {"name": "Galo", "apariciones": 4, "pptos": 1}, {"name": "Dv", "apariciones": 3, "pptos": 2}, {"name": "Martu", "apariciones": 3, "pptos": 1}, {"name": "Negro", "apariciones": 2, "pptos": 1}, {"name": "34.0", "apariciones": 1, "pptos": 1}, {"name": "199.0", "apariciones": 1, "pptos": 1}, {"name": "165.0", "apariciones": 1, "pptos": 1}, {"name": "Adidas", "apariciones": 1, "pptos": 1}, {"name": "Chechu +Fyrsa", "apariciones": 1, "pptos": 1}, {"name": "Dan Vik", "apariciones": 1, "pptos": 1}, {"name": "Chechu + Daniel", "apariciones": 1, "pptos": 1}, {"name": "Llavecorp", "apariciones": 1, "pptos": 1}, {"name": "La Tienda De River", "apariciones": 1, "pptos": 1}, {"name": "Piet", "apariciones": 1, "pptos": 1}, {"name": "Victor", "apariciones": 1, "pptos": 1}], "Apparel - Buzos y Camperas": [{"name": "Danvic", "apariciones": 34, "pptos": 10}, {"name": "Zecat", "apariciones": 28, "pptos": 15}, {"name": "Galo", "apariciones": 7, "pptos": 1}, {"name": "Dv", "apariciones": 7, "pptos": 1}, {"name": "Luciana", "apariciones": 6, "pptos": 2}, {"name": "Gonzalo Deaka", "apariciones": 6, "pptos": 4}, {"name": "Rumbotex", "apariciones": 5, "pptos": 4}, {"name": "Hrg", "apariciones": 4, "pptos": 2}, {"name": "Sergio", "apariciones": 3, "pptos": 2}, {"name": "8.0", "apariciones": 3, "pptos": 1}, {"name": "Chechu", "apariciones": 3, "pptos": 2}, {"name": "Ariel", "apariciones": 3, "pptos": 1}, {"name": "Cubritas", "apariciones": 3, "pptos": 1}, {"name": "Martu", "apariciones": 3, "pptos": 2}, {"name": "91.0", "apariciones": 2, "pptos": 1}, {"name": "118.0", "apariciones": 1, "pptos": 1}, {"name": "40.0", "apariciones": 1, "pptos": 1}, {"name": "4.0", "apariciones": 1, "pptos": 1}, {"name": "34.0", "apariciones": 1, "pptos": 1}, {"name": "28.0", "apariciones": 1, "pptos": 1}, {"name": "22.0", "apariciones": 1, "pptos": 1}, {"name": "211.0", "apariciones": 1, "pptos": 1}, {"name": "199.0", "apariciones": 1, "pptos": 1}, {"name": "89.0", "apariciones": 1, "pptos": 1}, {"name": "Danvic /Ariel Gluck", "apariciones": 1, "pptos": 1}, {"name": "Chechu + Matias", "apariciones": 1, "pptos": 1}, {"name": "CDO", "apariciones": 1, "pptos": 1}, {"name": "Chechu + Diego", "apariciones": 1, "pptos": 1}, {"name": "Bang Bang", "apariciones": 1, "pptos": 1}, {"name": "7.0", "apariciones": 1, "pptos": 1}, {"name": "Ariel Gluck", "apariciones": 1, "pptos": 1}, {"name": "Ariel Gluck Ver", "apariciones": 1, "pptos": 1}, {"name": "64.0", "apariciones": 1, "pptos": 1}, {"name": "Lula", "apariciones": 1, "pptos": 1}, {"name": "Duchos + Chechu Con Su Estampador", "apariciones": 1, "pptos": 1}, {"name": "Guadal / Pampero", "apariciones": 1, "pptos": 1}, {"name": "Promo Productos", "apariciones": 1, "pptos": 1}, {"name": "Negro+ Texgraf", "apariciones": 1, "pptos": 1}, {"name": "Wa", "apariciones": 1, "pptos": 1}, {"name": "Zeecat", "apariciones": 1, "pptos": 1}], "Útiles - Estuches y Sets": [{"name": "Zecat", "apariciones": 25, "pptos": 16}, {"name": "CDO", "apariciones": 21, "pptos": 15}, {"name": "Atlantic Trade", "apariciones": 5, "pptos": 3}, {"name": "Martu", "apariciones": 4, "pptos": 4}, {"name": "Mijo", "apariciones": 4, "pptos": 2}, {"name": "Si Imprimo", "apariciones": 3, "pptos": 3}, {"name": "Ivmaco", "apariciones": 2, "pptos": 2}, {"name": "Papelera Bariloche", "apariciones": 2, "pptos": 1}, {"name": "Llavecorp", "apariciones": 2, "pptos": 1}, {"name": "Holograpick", "apariciones": 1, "pptos": 1}, {"name": "Gadnic", "apariciones": 1, "pptos": 1}, {"name": "Cubritas", "apariciones": 1, "pptos": 1}, {"name": "Cosofato", "apariciones": 1, "pptos": 1}, {"name": "Bicho Canasto", "apariciones": 1, "pptos": 1}, {"name": "Bello Export", "apariciones": 1, "pptos": 1}, {"name": "Alma De Campo", "apariciones": 1, "pptos": 1}, {"name": "Maxi Increta", "apariciones": 1, "pptos": 1}, {"name": "Ofelia", "apariciones": 1, "pptos": 1}, {"name": "Nuevas Formas", "apariciones": 1, "pptos": 1}, {"name": "Mtl", "apariciones": 1, "pptos": 1}, {"name": "Parnassa", "apariciones": 1, "pptos": 1}, {"name": "Tuli Miguenz", "apariciones": 1, "pptos": 1}, {"name": "Vaca Valiente", "apariciones": 1, "pptos": 1}, {"name": "Varios Prov", "apariciones": 1, "pptos": 1}, {"name": "Vexi + Tampo", "apariciones": 1, "pptos": 1}], "Empaque y Packaging": [{"name": "La Caja Gourmet", "apariciones": 12, "pptos": 4}, {"name": "Fausto", "apariciones": 5, "pptos": 4}, {"name": "Distribuidora Mar y Mar", "apariciones": 4, "pptos": 1}, {"name": "Si Imprimo", "apariciones": 4, "pptos": 3}, {"name": "Vía Cargo", "apariciones": 3, "pptos": 1}, {"name": "CDO", "apariciones": 3, "pptos": 3}, {"name": "Selca Hogar", "apariciones": 2, "pptos": 1}, {"name": "Zecat", "apariciones": 2, "pptos": 2}, {"name": "Fabian Cajas", "apariciones": 2, "pptos": 1}, {"name": "Envases Devoto", "apariciones": 2, "pptos": 1}, {"name": "La Caja", "apariciones": 2, "pptos": 1}, {"name": "La Casa De Las Cajas", "apariciones": 2, "pptos": 2}, {"name": "Grifamont", "apariciones": 2, "pptos": 2}, {"name": "Fabian Cajas + La Caja", "apariciones": 2, "pptos": 1}, {"name": "Fabia", "apariciones": 1, "pptos": 1}, {"name": "Esto Presentalo Junto, Un Solo Precio", "apariciones": 1, "pptos": 1}, {"name": "MercadoLibre", "apariciones": 1, "pptos": 1}, {"name": "Meli + Armado", "apariciones": 1, "pptos": 1}, {"name": "Packland", "apariciones": 1, "pptos": 1}, {"name": "Ofelia", "apariciones": 1, "pptos": 1}, {"name": "Mijo", "apariciones": 1, "pptos": 1}, {"name": "Tobio", "apariciones": 1, "pptos": 1}], "Stand y Eventos": [{"name": "Llaveros Colgantes", "apariciones": 27, "pptos": 12}, {"name": "La Tienda de Cintas", "apariciones": 25, "pptos": 15}, {"name": "Abanicos Norte", "apariciones": 4, "pptos": 2}, {"name": "42 Lineas", "apariciones": 3, "pptos": 1}, {"name": "Tobio", "apariciones": 3, "pptos": 1}, {"name": "One Ticket", "apariciones": 2, "pptos": 1}, {"name": "Bruno", "apariciones": 1, "pptos": 1}, {"name": "Gilsa", "apariciones": 1, "pptos": 1}, {"name": "Galmet", "apariciones": 1, "pptos": 1}, {"name": "El Taller Deco Sombrillas", "apariciones": 1, "pptos": 1}, {"name": "Centurya", "apariciones": 1, "pptos": 1}, {"name": "Lolypop", "apariciones": 1, "pptos": 1}, {"name": "La Caja Gourmet", "apariciones": 1, "pptos": 1}, {"name": "Mathipe", "apariciones": 1, "pptos": 1}, {"name": "Openticket", "apariciones": 1, "pptos": 1}], "Tecnología - Audio": [{"name": "Zecat", "apariciones": 29, "pptos": 13}, {"name": "CDO", "apariciones": 13, "pptos": 8}, {"name": "Fotopoint", "apariciones": 10, "pptos": 2}, {"name": "Promo Productos", "apariciones": 4, "pptos": 3}, {"name": "Vexi Tech", "apariciones": 3, "pptos": 1}, {"name": "Megga", "apariciones": 3, "pptos": 3}, {"name": "Ivmaco", "apariciones": 3, "pptos": 2}, {"name": "Dellorean", "apariciones": 2, "pptos": 1}, {"name": "Fede Mega", "apariciones": 1, "pptos": 1}, {"name": "Atlantic Trade", "apariciones": 1, "pptos": 1}, {"name": "Nuevas Formas", "apariciones": 1, "pptos": 1}, {"name": "Vexi Store + Tampo", "apariciones": 1, "pptos": 1}], "Bazar y Hogar": [{"name": "Zecat", "apariciones": 17, "pptos": 11}, {"name": "Gonzalo Deaka", "apariciones": 9, "pptos": 6}, {"name": "Martu", "apariciones": 7, "pptos": 5}, {"name": "Daniel Chiozas", "apariciones": 6, "pptos": 1}, {"name": "Elsa", "apariciones": 4, "pptos": 3}, {"name": "Cubritas", "apariciones": 3, "pptos": 3}, {"name": "Todo Envase", "apariciones": 3, "pptos": 1}, {"name": "Mega Import", "apariciones": 2, "pptos": 2}, {"name": "Elsa Retason", "apariciones": 1, "pptos": 1}, {"name": "Acrílicos Mesh", "apariciones": 1, "pptos": 1}, {"name": "Artiko", "apariciones": 1, "pptos": 1}, {"name": "Ong La Esperanza", "apariciones": 1, "pptos": 1}, {"name": "Holograpick", "apariciones": 1, "pptos": 1}, {"name": "The White Candle", "apariciones": 1, "pptos": 1}, {"name": "Taller Martu", "apariciones": 1, "pptos": 1}], "Impresión y Diseño": [{"name": "42 Lineas", "apariciones": 7, "pptos": 5}, {"name": "Mathipe", "apariciones": 7, "pptos": 5}, {"name": "Grafica Mathipe", "apariciones": 3, "pptos": 2}, {"name": "Norte", "apariciones": 2, "pptos": 1}, {"name": "Si Imprimo", "apariciones": 2, "pptos": 1}, {"name": "Sergio", "apariciones": 2, "pptos": 2}, {"name": "Danvic", "apariciones": 2, "pptos": 1}, {"name": "Anderson", "apariciones": 1, "pptos": 1}, {"name": "Chechu", "apariciones": 1, "pptos": 1}, {"name": "Chaco Produccion", "apariciones": 1, "pptos": 1}, {"name": "Fernando", "apariciones": 1, "pptos": 1}, {"name": "Enzo", "apariciones": 1, "pptos": 1}, {"name": "Octavio", "apariciones": 1, "pptos": 1}, {"name": "Llaveros Colgantes", "apariciones": 1, "pptos": 1}, {"name": "Romani", "apariciones": 1, "pptos": 1}, {"name": "Packland", "apariciones": 1, "pptos": 1}, {"name": "Romani Plantable", "apariciones": 1, "pptos": 1}, {"name": "Tienda Roots", "apariciones": 1, "pptos": 1}, {"name": "Tobio", "apariciones": 1, "pptos": 1}, {"name": "Zecat", "apariciones": 1, "pptos": 1}], "Tecnología - Otros": [{"name": "CDO", "apariciones": 13, "pptos": 9}, {"name": "Zecat", "apariciones": 5, "pptos": 5}, {"name": "Martu", "apariciones": 3, "pptos": 3}, {"name": "Abaco", "apariciones": 3, "pptos": 3}, {"name": "Megga", "apariciones": 2, "pptos": 2}, {"name": "Tout", "apariciones": 2, "pptos": 2}, {"name": "Districolor", "apariciones": 1, "pptos": 1}, {"name": "Dellorean", "apariciones": 1, "pptos": 1}, {"name": "Fotopoint", "apariciones": 1, "pptos": 1}, {"name": "Gadnic", "apariciones": 1, "pptos": 1}, {"name": "Garmin", "apariciones": 1, "pptos": 1}, {"name": "Gelin", "apariciones": 1, "pptos": 1}, {"name": "Marra", "apariciones": 1, "pptos": 1}, {"name": "Joaco", "apariciones": 1, "pptos": 1}, {"name": "Ivmaco", "apariciones": 1, "pptos": 1}, {"name": "Gisa", "apariciones": 1, "pptos": 1}, {"name": "Oh My Shop", "apariciones": 1, "pptos": 1}, {"name": "Mili", "apariciones": 1, "pptos": 1}, {"name": "Sergio", "apariciones": 1, "pptos": 1}, {"name": "Promo Productos", "apariciones": 1, "pptos": 1}], "Salud y Cuidado Personal": [{"name": "CDO", "apariciones": 14, "pptos": 10}, {"name": "Promo Productos", "apariciones": 11, "pptos": 6}, {"name": "Zecat", "apariciones": 8, "pptos": 5}, {"name": "Sergio", "apariciones": 4, "pptos": 2}, {"name": "Jony", "apariciones": 3, "pptos": 1}, {"name": "13200.0", "apariciones": 3, "pptos": 1}, {"name": "Meli", "apariciones": 2, "pptos": 1}, {"name": "Martu", "apariciones": 2, "pptos": 2}, {"name": "Cubritas", "apariciones": 2, "pptos": 2}, {"name": "Bacumsa", "apariciones": 1, "pptos": 1}, {"name": "Gonzalo Deaka", "apariciones": 1, "pptos": 1}, {"name": "Negro", "apariciones": 1, "pptos": 1}, {"name": "Piet", "apariciones": 1, "pptos": 1}, {"name": "Segutecnica", "apariciones": 1, "pptos": 1}], "Deporte y Outdoor": [{"name": "Zecat", "apariciones": 15, "pptos": 9}, {"name": "Valen", "apariciones": 11, "pptos": 5}, {"name": "Dexter", "apariciones": 1, "pptos": 1}, {"name": "Adidas", "apariciones": 1, "pptos": 1}, {"name": "Maxi Increta", "apariciones": 1, "pptos": 1}, {"name": "Negro", "apariciones": 1, "pptos": 1}, {"name": "Promo Productos", "apariciones": 1, "pptos": 1}, {"name": "Oportunidades Vip", "apariciones": 1, "pptos": 1}, {"name": "Suavecol", "apariciones": 1, "pptos": 1}, {"name": "Ver", "apariciones": 1, "pptos": 1}], "Juguetes y Lúdicos": [{"name": "CDO", "apariciones": 10, "pptos": 6}, {"name": "Si Imprimo", "apariciones": 5, "pptos": 5}, {"name": "Zecat", "apariciones": 5, "pptos": 5}, {"name": "Nuevas Formas", "apariciones": 2, "pptos": 1}, {"name": "MercadoLibre", "apariciones": 2, "pptos": 2}, {"name": "Martu", "apariciones": 2, "pptos": 1}, {"name": "Arcoiris Triunvirato", "apariciones": 1, "pptos": 1}, {"name": "Chaco Producciones", "apariciones": 1, "pptos": 1}, {"name": "Maxi Increta", "apariciones": 1, "pptos": 1}, {"name": "Sergio", "apariciones": 1, "pptos": 1}, {"name": "Vectorio", "apariciones": 1, "pptos": 1}], "Tecnología - Carga y Cables": [{"name": "CDO", "apariciones": 25, "pptos": 14}, {"name": "Atlantic Trade", "apariciones": 4, "pptos": 4}, {"name": "Mega", "apariciones": 2, "pptos": 2}, {"name": "Zecat", "apariciones": 2, "pptos": 2}, {"name": "MercadoLibre", "apariciones": 2, "pptos": 2}, {"name": "Atliantic Trade", "apariciones": 1, "pptos": 1}, {"name": "Aimg", "apariciones": 1, "pptos": 1}, {"name": "La Tienda de Cintas", "apariciones": 1, "pptos": 1}, {"name": "Garmin+ Tampo", "apariciones": 1, "pptos": 1}, {"name": "Promo Productos", "apariciones": 1, "pptos": 1}, {"name": "Zonatec", "apariciones": 1, "pptos": 1}], "Logística y Servicios": [{"name": "Zecat", "apariciones": 3, "pptos": 1}, {"name": "101.0", "apariciones": 1, "pptos": 1}, {"name": "Ariel", "apariciones": 1, "pptos": 1}, {"name": "Cajas, Division.", "apariciones": 1, "pptos": 1}, {"name": "Galo", "apariciones": 1, "pptos": 1}, {"name": "Danvic", "apariciones": 1, "pptos": 1}, {"name": "Gluck", "apariciones": 1, "pptos": 1}, {"name": "Myf Transporte", "apariciones": 1, "pptos": 1}, {"name": "Servipack", "apariciones": 1, "pptos": 1}, {"name": "Ya Agregado Al Costo Individual", "apariciones": 1, "pptos": 1}], "Apparel - Accesorios": [{"name": "Gonzalo Deaka", "apariciones": 4, "pptos": 3}, {"name": "Martu", "apariciones": 3, "pptos": 3}, {"name": "Matías Tejedor", "apariciones": 3, "pptos": 1}, {"name": "Rame", "apariciones": 3, "pptos": 2}, {"name": "Purpura", "apariciones": 2, "pptos": 2}, {"name": "Abanico Norte", "apariciones": 1, "pptos": 1}, {"name": "Happy Mood", "apariciones": 1, "pptos": 1}, {"name": "Guido", "apariciones": 1, "pptos": 1}, {"name": "Ezequiel", "apariciones": 1, "pptos": 1}, {"name": "Eliho", "apariciones": 1, "pptos": 1}, {"name": "Matias", "apariciones": 1, "pptos": 1}, {"name": "Lula", "apariciones": 1, "pptos": 1}, {"name": "Segutecnica", "apariciones": 1, "pptos": 1}, {"name": "Waterdog", "apariciones": 1, "pptos": 1}], "Banderas y Señalización": [{"name": "Rapiarte", "apariciones": 4, "pptos": 3}, {"name": "Acrílicos Mesh", "apariciones": 3, "pptos": 1}, {"name": "Atomica Laser", "apariciones": 3, "pptos": 1}, {"name": "Alto Vuelo", "apariciones": 3, "pptos": 2}, {"name": "Eme2", "apariciones": 3, "pptos": 2}, {"name": "Gonzalo Deaka", "apariciones": 3, "pptos": 3}, {"name": "Jorge Pop", "apariciones": 2, "pptos": 1}, {"name": "Expo Banderas", "apariciones": 2, "pptos": 2}, {"name": "Roberto Eme2", "apariciones": 2, "pptos": 2}, {"name": "Impresiones Zn", "apariciones": 1, "pptos": 1}, {"name": "MercadoLibre", "apariciones": 1, "pptos": 1}, {"name": "Tinenti", "apariciones": 1, "pptos": 1}], "Paraguas": [{"name": "CDO", "apariciones": 14, "pptos": 7}, {"name": "Zecat", "apariciones": 7, "pptos": 3}, {"name": "Promo Productos", "apariciones": 6, "pptos": 4}], "Marroquinería": [{"name": "Tienda Ombu", "apariciones": 3, "pptos": 2}, {"name": "Zecat", "apariciones": 2, "pptos": 1}, {"name": "Baggys", "apariciones": 1, "pptos": 1}, {"name": "Confecat", "apariciones": 1, "pptos": 1}, {"name": "Dioggi", "apariciones": 1, "pptos": 1}, {"name": "Corazon De Cuero", "apariciones": 1, "pptos": 1}, {"name": "Martu", "apariciones": 1, "pptos": 1}, {"name": "Vaca Valiente", "apariciones": 1, "pptos": 1}], "Premios y Trofeos": [{"name": "Acrílicos Mesh", "apariciones": 1, "pptos": 1}], "Catering y Comida": [{"name": "Distribuidora Mar y Mar", "apariciones": 1, "pptos": 1}]}, "mensual": [{"mes": "2025-06", "apariciones": 9, "ppto": 3}, {"mes": "2025-07", "apariciones": 78, "ppto": 11}, {"mes": "2025-08", "apariciones": 331, "ppto": 39}, {"mes": "2025-09", "apariciones": 209, "ppto": 32}, {"mes": "2025-10", "apariciones": 339, "ppto": 64}, {"mes": "2025-11", "apariciones": 360, "ppto": 49}, {"mes": "2025-12", "apariciones": 163, "ppto": 28}, {"mes": "2026-01", "apariciones": 296, "ppto": 37}, {"mes": "2026-02", "apariciones": 398, "ppto": 47}, {"mes": "2026-03", "apariciones": 253, "ppto": 39}, {"mes": "2026-04", "apariciones": 297, "ppto": 49}], "heatmap": {"data": [{"cat": "Bebidas - Termos y Botellas", "mes": "2025-06", "val": 0}, {"cat": "Bebidas - Termos y Botellas", "mes": "2025-07", "val": 25}, {"cat": "Bebidas - Termos y Botellas", "mes": "2025-08", "val": 55}, {"cat": "Bebidas - Termos y Botellas", "mes": "2025-09", "val": 30}, {"cat": "Bebidas - Termos y Botellas", "mes": "2025-10", "val": 41}, {"cat": "Bebidas - Termos y Botellas", "mes": "2025-11", "val": 52}, {"cat": "Bebidas - Termos y Botellas", "mes": "2025-12", "val": 16}, {"cat": "Bebidas - Termos y Botellas", "mes": "2026-01", "val": 26}, {"cat": "Bebidas - Termos y Botellas", "mes": "2026-02", "val": 39}, {"cat": "Bebidas - Termos y Botellas", "mes": "2026-03", "val": 25}, {"cat": "Bebidas - Termos y Botellas", "mes": "2026-04", "val": 32}, {"cat": "Bolsas y Mochilas", "mes": "2025-06", "val": 4}, {"cat": "Bolsas y Mochilas", "mes": "2025-07", "val": 7}, {"cat": "Bolsas y Mochilas", "mes": "2025-08", "val": 31}, {"cat": "Bolsas y Mochilas", "mes": "2025-09", "val": 13}, {"cat": "Bolsas y Mochilas", "mes": "2025-10", "val": 46}, {"cat": "Bolsas y Mochilas", "mes": "2025-11", "val": 60}, {"cat": "Bolsas y Mochilas", "mes": "2025-12", "val": 22}, {"cat": "Bolsas y Mochilas", "mes": "2026-01", "val": 32}, {"cat": "Bolsas y Mochilas", "mes": "2026-02", "val": 51}, {"cat": "Bolsas y Mochilas", "mes": "2026-03", "val": 28}, {"cat": "Bolsas y Mochilas", "mes": "2026-04", "val": 26}, {"cat": "Mate y Yerba", "mes": "2025-06", "val": 0}, {"cat": "Mate y Yerba", "mes": "2025-07", "val": 12}, {"cat": "Mate y Yerba", "mes": "2025-08", "val": 62}, {"cat": "Mate y Yerba", "mes": "2025-09", "val": 38}, {"cat": "Mate y Yerba", "mes": "2025-10", "val": 38}, {"cat": "Mate y Yerba", "mes": "2025-11", "val": 45}, {"cat": "Mate y Yerba", "mes": "2025-12", "val": 19}, {"cat": "Mate y Yerba", "mes": "2026-01", "val": 21}, {"cat": "Mate y Yerba", "mes": "2026-02", "val": 26}, {"cat": "Mate y Yerba", "mes": "2026-03", "val": 24}, {"cat": "Mate y Yerba", "mes": "2026-04", "val": 22}, {"cat": "Llaveros y Pines", "mes": "2025-06", "val": 0}, {"cat": "Llaveros y Pines", "mes": "2025-07", "val": 6}, {"cat": "Llaveros y Pines", "mes": "2025-08", "val": 16}, {"cat": "Llaveros y Pines", "mes": "2025-09", "val": 17}, {"cat": "Llaveros y Pines", "mes": "2025-10", "val": 42}, {"cat": "Llaveros y Pines", "mes": "2025-11", "val": 34}, {"cat": "Llaveros y Pines", "mes": "2025-12", "val": 16}, {"cat": "Llaveros y Pines", "mes": "2026-01", "val": 12}, {"cat": "Llaveros y Pines", "mes": "2026-02", "val": 30}, {"cat": "Llaveros y Pines", "mes": "2026-03", "val": 22}, {"cat": "Llaveros y Pines", "mes": "2026-04", "val": 45}, {"cat": "Cuadernos y Libretas", "mes": "2025-06", "val": 1}, {"cat": "Cuadernos y Libretas", "mes": "2025-07", "val": 4}, {"cat": "Cuadernos y Libretas", "mes": "2025-08", "val": 31}, {"cat": "Cuadernos y Libretas", "mes": "2025-09", "val": 16}, {"cat": "Cuadernos y Libretas", "mes": "2025-10", "val": 35}, {"cat": "Cuadernos y Libretas", "mes": "2025-11", "val": 28}, {"cat": "Cuadernos y Libretas", "mes": "2025-12", "val": 9}, {"cat": "Cuadernos y Libretas", "mes": "2026-01", "val": 23}, {"cat": "Cuadernos y Libretas", "mes": "2026-02", "val": 42}, {"cat": "Cuadernos y Libretas", "mes": "2026-03", "val": 30}, {"cat": "Cuadernos y Libretas", "mes": "2026-04", "val": 8}, {"cat": "Vasos y Tazas", "mes": "2025-06", "val": 0}, {"cat": "Vasos y Tazas", "mes": "2025-07", "val": 0}, {"cat": "Vasos y Tazas", "mes": "2025-08", "val": 15}, {"cat": "Vasos y Tazas", "mes": "2025-09", "val": 19}, {"cat": "Vasos y Tazas", "mes": "2025-10", "val": 8}, {"cat": "Vasos y Tazas", "mes": "2025-11", "val": 5}, {"cat": "Vasos y Tazas", "mes": "2025-12", "val": 4}, {"cat": "Vasos y Tazas", "mes": "2026-01", "val": 21}, {"cat": "Vasos y Tazas", "mes": "2026-02", "val": 40}, {"cat": "Vasos y Tazas", "mes": "2026-03", "val": 19}, {"cat": "Vasos y Tazas", "mes": "2026-04", "val": 39}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2025-06", "val": 0}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2025-07", "val": 4}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2025-08", "val": 27}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2025-09", "val": 23}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2025-10", "val": 12}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2025-11", "val": 22}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2025-12", "val": 5}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2026-01", "val": 9}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2026-02", "val": 19}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2026-03", "val": 7}, {"cat": "Apparel - Gorras y Sombreros", "mes": "2026-04", "val": 15}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2025-06", "val": 0}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2025-07", "val": 3}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2025-08", "val": 13}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2025-09", "val": 5}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2025-10", "val": 25}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2025-11", "val": 4}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2025-12", "val": 3}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2026-01", "val": 18}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2026-02", "val": 30}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2026-03", "val": 19}, {"cat": "Útiles - Lapiceras y Bolígrafos", "mes": "2026-04", "val": 6}, {"cat": "Apparel - Remeras", "mes": "2025-06", "val": 0}, {"cat": "Apparel - Remeras", "mes": "2025-07", "val": 1}, {"cat": "Apparel - Remeras", "mes": "2025-08", "val": 25}, {"cat": "Apparel - Remeras", "mes": "2025-09", "val": 7}, {"cat": "Apparel - Remeras", "mes": "2025-10", "val": 8}, {"cat": "Apparel - Remeras", "mes": "2025-11", "val": 3}, {"cat": "Apparel - Remeras", "mes": "2025-12", "val": 5}, {"cat": "Apparel - Remeras", "mes": "2026-01", "val": 22}, {"cat": "Apparel - Remeras", "mes": "2026-02", "val": 15}, {"cat": "Apparel - Remeras", "mes": "2026-03", "val": 8}, {"cat": "Apparel - Remeras", "mes": "2026-04", "val": 12}, {"cat": "Apparel - Buzos y Camperas", "mes": "2025-06", "val": 0}, {"cat": "Apparel - Buzos y Camperas", "mes": "2025-07", "val": 0}, {"cat": "Apparel - Buzos y Camperas", "mes": "2025-08", "val": 16}, {"cat": "Apparel - Buzos y Camperas", "mes": "2025-09", "val": 6}, {"cat": "Apparel - Buzos y Camperas", "mes": "2025-10", "val": 6}, {"cat": "Apparel - Buzos y Camperas", "mes": "2025-11", "val": 6}, {"cat": "Apparel - Buzos y Camperas", "mes": "2025-12", "val": 3}, {"cat": "Apparel - Buzos y Camperas", "mes": "2026-01", "val": 17}, {"cat": "Apparel - Buzos y Camperas", "mes": "2026-02", "val": 12}, {"cat": "Apparel - Buzos y Camperas", "mes": "2026-03", "val": 9}, {"cat": "Apparel - Buzos y Camperas", "mes": "2026-04", "val": 20}, {"cat": "Útiles - Estuches y Sets", "mes": "2025-06", "val": 0}, {"cat": "Útiles - Estuches y Sets", "mes": "2025-07", "val": 1}, {"cat": "Útiles - Estuches y Sets", "mes": "2025-08", "val": 6}, {"cat": "Útiles - Estuches y Sets", "mes": "2025-09", "val": 7}, {"cat": "Útiles - Estuches y Sets", "mes": "2025-10", "val": 6}, {"cat": "Útiles - Estuches y Sets", "mes": "2025-11", "val": 12}, {"cat": "Útiles - Estuches y Sets", "mes": "2025-12", "val": 12}, {"cat": "Útiles - Estuches y Sets", "mes": "2026-01", "val": 12}, {"cat": "Útiles - Estuches y Sets", "mes": "2026-02", "val": 10}, {"cat": "Útiles - Estuches y Sets", "mes": "2026-03", "val": 12}, {"cat": "Útiles - Estuches y Sets", "mes": "2026-04", "val": 5}, {"cat": "Tecnología - Audio", "mes": "2025-06", "val": 0}, {"cat": "Tecnología - Audio", "mes": "2025-07", "val": 0}, {"cat": "Tecnología - Audio", "mes": "2025-08", "val": 0}, {"cat": "Tecnología - Audio", "mes": "2025-09", "val": 0}, {"cat": "Tecnología - Audio", "mes": "2025-10", "val": 17}, {"cat": "Tecnología - Audio", "mes": "2025-11", "val": 14}, {"cat": "Tecnología - Audio", "mes": "2025-12", "val": 6}, {"cat": "Tecnología - Audio", "mes": "2026-01", "val": 7}, {"cat": "Tecnología - Audio", "mes": "2026-02", "val": 14}, {"cat": "Tecnología - Audio", "mes": "2026-03", "val": 13}, {"cat": "Tecnología - Audio", "mes": "2026-04", "val": 1}, {"cat": "Stand y Eventos", "mes": "2025-06", "val": 0}, {"cat": "Stand y Eventos", "mes": "2025-07", "val": 7}, {"cat": "Stand y Eventos", "mes": "2025-08", "val": 6}, {"cat": "Stand y Eventos", "mes": "2025-09", "val": 5}, {"cat": "Stand y Eventos", "mes": "2025-10", "val": 6}, {"cat": "Stand y Eventos", "mes": "2025-11", "val": 9}, {"cat": "Stand y Eventos", "mes": "2025-12", "val": 8}, {"cat": "Stand y Eventos", "mes": "2026-01", "val": 16}, {"cat": "Stand y Eventos", "mes": "2026-02", "val": 4}, {"cat": "Stand y Eventos", "mes": "2026-03", "val": 6}, {"cat": "Stand y Eventos", "mes": "2026-04", "val": 3}, {"cat": "Bazar y Hogar", "mes": "2025-06", "val": 0}, {"cat": "Bazar y Hogar", "mes": "2025-07", "val": 1}, {"cat": "Bazar y Hogar", "mes": "2025-08", "val": 0}, {"cat": "Bazar y Hogar", "mes": "2025-09", "val": 2}, {"cat": "Bazar y Hogar", "mes": "2025-10", "val": 6}, {"cat": "Bazar y Hogar", "mes": "2025-11", "val": 2}, {"cat": "Bazar y Hogar", "mes": "2025-12", "val": 4}, {"cat": "Bazar y Hogar", "mes": "2026-01", "val": 17}, {"cat": "Bazar y Hogar", "mes": "2026-02", "val": 13}, {"cat": "Bazar y Hogar", "mes": "2026-03", "val": 3}, {"cat": "Bazar y Hogar", "mes": "2026-04", "val": 7}, {"cat": "Empaque y Packaging", "mes": "2025-06", "val": 0}, {"cat": "Empaque y Packaging", "mes": "2025-07", "val": 2}, {"cat": "Empaque y Packaging", "mes": "2025-08", "val": 5}, {"cat": "Empaque y Packaging", "mes": "2025-09", "val": 4}, {"cat": "Empaque y Packaging", "mes": "2025-10", "val": 8}, {"cat": "Empaque y Packaging", "mes": "2025-11", "val": 16}, {"cat": "Empaque y Packaging", "mes": "2025-12", "val": 2}, {"cat": "Empaque y Packaging", "mes": "2026-01", "val": 3}, {"cat": "Empaque y Packaging", "mes": "2026-02", "val": 3}, {"cat": "Empaque y Packaging", "mes": "2026-03", "val": 0}, {"cat": "Empaque y Packaging", "mes": "2026-04", "val": 10}], "meses": ["2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04"], "categorias": ["Bebidas - Termos y Botellas", "Bolsas y Mochilas", "Mate y Yerba", "Llaveros y Pines", "Cuadernos y Libretas", "Vasos y Tazas", "Apparel - Gorras y Sombreros", "Útiles - Lapiceras y Bolígrafos", "Apparel - Remeras", "Apparel - Buzos y Camperas", "Útiles - Estuches y Sets", "Tecnología - Audio", "Stand y Eventos", "Bazar y Hogar", "Empaque y Packaging"]}, "fecha_min": "Jun 2025", "fecha_max": "Apr 2026"};
+const RED = '#C8102E';
+const BLACK = '#0A0A0A';
+const fmtN = n => Math.round(n).toLocaleString('es-AR');
+
+// === Header ===
+document.getElementById('header-sub').textContent =
+  `${DATA.kpis.presupuestos} presupuestos · ${DATA.fecha_min} – ${DATA.fecha_max} · Análisis por frecuencia`;
+
+// === KPIs ===
+function renderKPIs() {
+  const k = DATA.kpis;
+  const items = [
+    {label: 'Presupuestos', value: k.presupuestos, sub: 'únicos analizados'},
+    {label: 'Clientes', value: k.clientes, sub: 'identificados'},
+    {label: 'Proveedores', value: k.proveedores, sub: 'normalizados'},
+    {label: 'Categorías', value: k.categorias, sub: 'detectadas'},
+    {label: 'Líneas', value: fmtN(k.lineas), sub: 'cotizadas'},
+    {label: 'Archivos', value: k.archivos, sub: 'procesados'},
+  ];
+  document.getElementById('kpis').innerHTML = items.map(i =>
+    `<div class="kpi"><div class="kpi-label">${i.label}</div><div class="kpi-value">${i.value}</div><div class="kpi-sub">${i.sub}</div></div>`
+  ).join('');
+}
+
+// === Tabs ===
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// === SECCIÓN NUEVA: PROVEEDORES POR CATEGORÍA (FORMATO LISTA) ===
+function renderCatList() {
+  const filter = document.getElementById('catFilter').value;
+  const minCount = parseInt(document.getElementById('minProv').value);
+
+  const allCats = Object.keys(DATA.prov_cat_full);
+  const showCats = filter ? [filter] : allCats;
+
+  let totalProvs = 0;
+  let totalCats = 0;
+
+  const html = showCats.map(cat => {
+    const provs = DATA.prov_cat_full[cat].filter(p => p.apariciones >= minCount);
+    if (provs.length === 0) return '';
+    totalCats++;
+    totalProvs += provs.length;
+    const totalAp = provs.reduce((s, p) => s + p.apariciones, 0);
+    const maxAp = provs[0].apariciones;
+
+    return `
+      <div class="cat-block">
+        <div class="cat-header">
+          <h3>📦 ${cat}</h3>
+          <span class="meta">${totalAp} apariciones · ${provs.length} proveedores</span>
+        </div>
+        <ul class="prov-list">
+          ${provs.map((p, i) => `
+            <li class="prov-item">
+              <span class="prov-rank ${i < 3 ? 'prov-rank-top' : ''}">${i + 1}</span>
+              <div>
+                <div class="prov-name">${p.name}</div>
+                <div class="prov-bar" style="width: ${(p.apariciones / maxAp) * 100}%; max-width: 280px;"></div>
+              </div>
+              <div style="text-align: right;">
+                <div class="prov-count">${p.apariciones}</div>
+                <div class="prov-count-label">apariciones</div>
+              </div>
+              <div class="prov-pptos">en <b>${p.pptos}</b> ppto${p.pptos > 1 ? 's' : ''}</div>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('catList').innerHTML = html || '<p style="text-align:center; color: var(--gray-500); padding: 40px;">No hay proveedores con esa cantidad mínima en la categoría seleccionada.</p>';
+  document.getElementById('catStats').textContent = `Mostrando ${totalCats} categorías · ${totalProvs} proveedores listados`;
+}
+
+function initCatListControls() {
+  const select = document.getElementById('catFilter');
+  Object.keys(DATA.prov_cat_full).forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    select.appendChild(opt);
+  });
+  select.addEventListener('change', renderCatList);
+  document.getElementById('minProv').addEventListener('change', renderCatList);
+  renderCatList();
+}
+
+// === Top Proveedores ===
+function renderProv() {
+  const data = DATA.top_proveedores;
+  new Chart(document.getElementById('provChart'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.name),
+      datasets: [{
+        label: 'Apariciones',
+        data: data.map(d => d.apariciones),
+        backgroundColor: data.map((_, i) => i < 3 ? RED : (i < 6 ? '#8B0000' : '#404040')),
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { afterLabel: ctx => 'Pptos: ' + data[ctx.dataIndex].ppto + ' · Cats: ' + data[ctx.dataIndex].categorias }
+      }},
+      scales: { x: { grid: { color: '#eee' } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } }
+    }
+  });
+
+  document.getElementById('provTable').innerHTML = data.map((d, i) => `
+    <tr>
+      <td><span class="rank ${i >= 3 ? 'rank-other' : ''}">${i+1}</span></td>
+      <td><b>${d.name}</b></td>
+      <td class="text-right">${d.ppto}</td>
+      <td class="text-right">${d.apariciones}</td>
+      <td class="text-right">${d.categorias}</td>
+    </tr>
+  `).join('');
+
+  const top3 = data.slice(0, 3);
+  const totalLineas = data.reduce((s, d) => s + d.apariciones, 0);
+  const top3Pct = (top3.reduce((s, d) => s + d.apariciones, 0) / totalLineas * 100).toFixed(0);
+  document.getElementById('provInsight').innerHTML = `
+    <b>Insight:</b> Tus top 3 proveedores (<b>${top3.map(d => d.name).join(', ')}</b>) concentran el <b>${top3Pct}%</b> de tus apariciones top-15.
+    ${top3Pct > 50 ? '⚠️ Alta concentración. Si alguno falla te impacta fuerte.' : '✓ Concentración razonable.'}
+  `;
+}
+
+// === Categorías ===
+function renderCat() {
+  const data = DATA.categorias.slice(0, 12);
+  new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: data.map(d => d.name),
+      datasets: [{
+        data: data.map(d => d.apariciones),
+        backgroundColor: ['#C8102E','#8B0000','#0A0A0A','#404040','#808080','#A52A2A','#B22222','#DC143C','#CD5C5C','#E9967A','#D4D4D4','#A9A9A9'],
+        borderWidth: 2, borderColor: '#fff',
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { font: { size: 10 }, boxWidth: 12 } },
+        tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed + ' apariciones' } }
+      }
+    }
+  });
+
+  document.getElementById('catTable').innerHTML = DATA.categorias.map(d => `
+    <tr>
+      <td><b>${d.name}</b></td>
+      <td class="text-right">${d.ppto}</td>
+      <td class="text-right">${d.apariciones}</td>
+      <td class="text-right">${d.proveedores}</td>
+    </tr>
+  `).join('');
+
+  const top1 = DATA.categorias[0];
+  document.getElementById('catInsight').innerHTML = `
+    <b>Insight:</b> <b>${top1.name}</b> es tu categoría más cotizada (${top1.apariciones} apariciones en ${top1.ppto} presupuestos, con ${top1.proveedores} proveedores distintos).
+    Top 5 cats concentran el <b>${(DATA.categorias.slice(0,5).reduce((s,d)=>s+d.apariciones,0) / DATA.categorias.reduce((s,d)=>s+d.apariciones,0) * 100).toFixed(0)}%</b> del volumen.
+  `;
+}
+
+// === Clientes ===
+function renderCli() {
+  const data = DATA.top_clientes;
+  new Chart(document.getElementById('cliChart'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.name),
+      datasets: [{
+        label: 'Apariciones',
+        data: data.map(d => d.apariciones),
+        backgroundColor: RED, borderRadius: 2,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { afterLabel: ctx => 'Pptos: ' + data[ctx.dataIndex].ppto }
+      }},
+      scales: { y: { grid: { display: false } } }
+    }
+  });
+
+  document.getElementById('cliTable').innerHTML = data.map(d => `
+    <tr>
+      <td><b>${d.name}</b></td>
+      <td class="text-right">${d.ppto}</td>
+      <td class="text-right">${d.apariciones}</td>
+    </tr>
+  `).join('');
+
+  const top1 = data[0];
+  document.getElementById('cliInsight').innerHTML = `
+    <b>Insight:</b> <b>${top1.name}</b> es tu cliente más cotizado con <b>${top1.ppto}</b> presupuestos y <b>${top1.apariciones}</b> líneas pedidas.
+  `;
+}
+
+// === Estacionalidad ===
+function renderTime() {
+  const data = DATA.mensual;
+  new Chart(document.getElementById('timeChart'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.mes),
+      datasets: [
+        { label: 'Líneas cotizadas', data: data.map(d => d.apariciones), backgroundColor: BLACK, yAxisID: 'y' },
+        { label: 'Presupuestos', data: data.map(d => d.ppto), type: 'line', borderColor: RED, backgroundColor: RED, yAxisID: 'y1', tension: 0.3, borderWidth: 3 },
+      ]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Líneas' } },
+        y1: { beginAtZero: true, position: 'right', title: { display: true, text: 'Pptos' }, grid: { display: false } },
+      }
+    }
+  });
+
+  const hm = DATA.heatmap;
+  const maxVal = Math.max(...hm.data.map(d => d.val));
+  const cellMap = {};
+  hm.data.forEach(d => { cellMap[d.cat + '|' + d.mes] = d.val; });
+
+  let html = `<div class="heatmap" style="grid-template-columns: 200px repeat(${hm.meses.length}, 1fr);">`;
+  html += '<div></div>';
+  hm.meses.forEach(m => { html += `<div class="heatmap-col-label">${m}</div>`; });
+  hm.categorias.forEach(cat => {
+    html += `<div class="heatmap-row-label">${cat}</div>`;
+    hm.meses.forEach(m => {
+      const v = cellMap[cat + '|' + m] || 0;
+      const intensity = v / maxVal;
+      const bg = `rgba(200, 16, 46, ${0.05 + intensity * 0.95})`;
+      const color = intensity > 0.5 ? '#fff' : '#000';
+      html += `<div class="heatmap-cell" style="background: ${bg}; color: ${color};" title="${cat} · ${m}: ${v} líneas">${v || ''}</div>`;
+    });
+  });
+  html += '</div>';
+  document.getElementById('heatmap').innerHTML = html;
+
+  const peakMonth = [...data].sort((a,b) => b.apariciones - a.apariciones)[0];
+  document.getElementById('timeInsight').innerHTML = `
+    <b>Pico de actividad:</b> ${peakMonth.mes} con ${peakMonth.apariciones} líneas en ${peakMonth.ppto} presupuestos.
+    El heatmap muestra qué categorías se concentran en qué meses — útil para anticipar stock con tus proveedores.
+  `;
+}
+
+// Init
+renderKPIs();
+initCatListControls();
+renderProv();
+renderCat();
+renderCli();
+renderTime();
+</script>
+
+</body>
+</html>
