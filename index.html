@@ -264,6 +264,42 @@ footer {
   justify-content: space-between;
   align-items: center;
   border-left: 6px solid var(--red);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.cat-header:hover { background: #1F1F1F; }
+.cat-header .chevron {
+  display: inline-block;
+  margin-right: 12px;
+  font-size: 14px;
+  color: var(--red);
+  transition: transform 0.2s;
+}
+.cat-block.expanded .chevron { transform: rotate(90deg); }
+.cat-block .prov-list { display: none; }
+.cat-block.expanded .prov-list { display: block; }
+.cat-controls-global {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.btn-small {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--gray-300);
+  color: var(--gray-700);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.btn-small:hover {
+  border-color: var(--red);
+  color: var(--red);
 }
 .cat-header h3 {
   font-size: 14px;
@@ -529,7 +565,11 @@ setTimeout(() => document.getElementById('login-pw').focus(), 100);
         <option value="3">3+</option>
         <option value="5">5+</option>
       </select>
-      <span style="margin-left: auto; font-size: 11px; color: var(--gray-500);" id="catStats"></span>
+      <div class="cat-controls-global">
+        <button class="btn-small" id="expandAll">Expandir todo</button>
+        <button class="btn-small" id="collapseAll">Colapsar todo</button>
+      </div>
+      <span style="font-size: 11px; color: var(--gray-500); width: 100%; margin-top: 4px;" id="catStats"></span>
     </div>
 
     <div id="catList"></div>
@@ -665,9 +705,9 @@ function renderCatList() {
     const maxAp = provs[0].apariciones;
 
     return `
-      <div class="cat-block">
-        <div class="cat-header">
-          <h3>📦 ${cat}</h3>
+      <div class="cat-block" data-cat="${cat}">
+        <div class="cat-header" onclick="toggleCatBlock(this.parentElement)">
+          <h3><span class="chevron">▶</span>📦 ${cat}</h3>
           <span class="meta">${totalAp} apariciones · ${provs.length} proveedores</span>
         </div>
         <ul class="prov-list">
@@ -694,6 +734,18 @@ function renderCatList() {
   document.getElementById('catStats').textContent = `Mostrando ${totalCats} categorías · ${totalProvs} proveedores listados`;
 }
 
+function toggleCatBlock(block) {
+  block.classList.toggle('expanded');
+}
+
+function expandAll() {
+  document.querySelectorAll('.cat-block').forEach(b => b.classList.add('expanded'));
+}
+
+function collapseAll() {
+  document.querySelectorAll('.cat-block').forEach(b => b.classList.remove('expanded'));
+}
+
 function initCatListControls() {
   const select = document.getElementById('catFilter');
   Object.keys(DATA.prov_cat_full).forEach(c => {
@@ -703,6 +755,8 @@ function initCatListControls() {
   });
   select.addEventListener('change', renderCatList);
   document.getElementById('minProv').addEventListener('change', renderCatList);
+  document.getElementById('expandAll').addEventListener('click', expandAll);
+  document.getElementById('collapseAll').addEventListener('click', collapseAll);
   renderCatList();
 }
 
